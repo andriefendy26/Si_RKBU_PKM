@@ -8,6 +8,7 @@ use App\Filament\Resources\RKBUFormSettings\Pages\ListRKBUFormSettings;
 use App\Filament\Resources\RKBUFormSettings\Schemas\RKBUFormSettingForm;
 use App\Filament\Resources\RKBUFormSettings\Tables\RKBUFormSettingsTable;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -19,6 +20,7 @@ class RKBUFormSettingResource extends Resource
     protected static ?string $model = RKBUFormSetting::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
 
     protected static ?string $recordTitleAttribute = 'slug';
 

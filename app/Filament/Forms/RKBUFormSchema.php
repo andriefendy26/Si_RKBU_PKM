@@ -4,6 +4,7 @@
 namespace App\Filament\Forms;
 
 use App\Models\RKBU;
+use App\Models\TahunAnggaran;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -41,11 +42,17 @@ class RKBUFormSchema
         $set('total', $kekurangan * $harga);
     }
 
+    // protected static function tahunAnggaranDefault(): ?int
+    // {
+    //     return session('tahun_anggaran_id')                              // 1. pilihan user di sesi
+    //         ?? TahunAnggaran::where('is_active', true)->value('id')      // 2. tahun yang ditandai aktif
+    //         ?? TahunAnggaran::latest('id')->value('id');                 // 3. cadangan: data terbaru
+    // }
+
     protected static function tahunAnggaranDefault(): ?int
     {
-        return session('tahun_anggaran_id')                              // 1. pilihan user di sesi
-            ?? TahunAnggaran::where('is_active', true)->value('id')      // 2. tahun yang ditandai aktif
-            ?? TahunAnggaran::latest('id')->value('id');                 // 3. cadangan: data terbaru
+        return session('tahun_anggaran_id')
+            ?? TahunAnggaran::latest('id')->value('id');
     }
 
     public static function make(Schema $schema, bool $publik = false): Schema
@@ -76,8 +83,7 @@ class RKBUFormSchema
                                     ->searchable()
                                     ->preload()
                                     ->required()
-                                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
-                                    ->helperText('Terisi otomatis sesuai tahun anggaran aktif.'),
+                                    ->prefixIcon(Heroicon::OutlinedCalendarDays),
                             ]),
                         ]),
 

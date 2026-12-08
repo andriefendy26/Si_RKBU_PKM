@@ -45,7 +45,7 @@ class FormRKBU extends Page implements HasSchemas
     public function mount(): void
     {
         $this->form->fill([
-            'id_tahun_anggaran' => session('tahun_anggaran_id'),
+            'id_tahun_anggaran' => $this->setting->id_tahun_anggaran,
             'tersedia'          => 0,
             'kekurangan'        => 0,
             'total'             => 0,
