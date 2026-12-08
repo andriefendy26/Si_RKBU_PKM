@@ -30,7 +30,7 @@ class RKBU extends Model
     protected function casts(): array
     {
         return [
-            'jumlah' => 'integer',
+            // 'jumlah' => 'integer',
             'total' => 'decimal:2',
             'file_path' => 'string',
         ];
@@ -38,7 +38,7 @@ class RKBU extends Model
 
     public function ruangan(): BelongsTo
     {
-        return $this->belongsTo(Ruangan::class, 'id_ruangan');
+        return $this->belongsTo(Ruangan::class, 'ruangan_id');
     }
 
     public function tahunAnggaran(): BelongsTo

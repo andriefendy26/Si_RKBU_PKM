@@ -11,6 +11,7 @@ class TahunAnggaran extends Model
 
     protected $fillable = ['name'];
 
+    
     public function kategoriBarangs(): HasMany
     {
         return $this->hasMany(KategoriBarang::class, 'id_tahun_anggaran');

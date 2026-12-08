@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Forms\RKBUFormSchema;
 use App\Models\RKBU;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -90,206 +91,7 @@ class FormRKBU extends Page implements HasSchemas
 
     public function form(Schema $schema): Schema
     {
-        return $schema
-            ->components([
-                Wizard::make([
-
-                    // ── Langkah 1: Lokasi & Periode ────────────────────
-                    Step::make('Lokasi & Periode')
-                        ->icon(Heroicon::OutlinedMapPin)
-                        ->description('Ruangan dan tahun anggaran')
-                        ->schema([
-                            Grid::make(2)->schema([
-                                Select::make('ruangan_id')
-                                    ->label('Ruangan')
-                                    ->relationship(name: 'ruangan', titleAttribute: 'nama_ruangan')
-                                    ->searchable()
-                                    ->preload()
-                                    ->required()
-                                    ->prefixIcon(Heroicon::OutlinedBuildingOffice2)
-                                    ->helperText('Ruangan yang mengajukan kebutuhan barang.'),
-
-                                Select::make('id_tahun_anggaran')
-                                    ->label('Tahun Anggaran')
-                                    ->relationship(name: 'tahunAnggaran', titleAttribute: 'name')
-                                    ->searchable()
-                                    ->preload()
-                                    ->required()
-                                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
-                                    ->helperText('Terisi otomatis sesuai tahun anggaran aktif.'),
-                            ]),
-                        ]),
-
-                    // ── Langkah 2: Informasi Barang ────────────────────
-                    Step::make('Informasi Barang')
-                        ->icon(Heroicon::OutlinedCube)
-                        ->description('Nama, satuan, dan kondisi')
-                        ->schema([
-                            Grid::make(2)->schema([
-                                TextInput::make('nama_barang')
-                                    ->label('Nama Barang')
-                                    ->placeholder('Contoh: Kursi Kantor')
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->prefixIcon(Heroicon::OutlinedTag)
-                                    ->columnSpanFull(),
-
-                                Select::make('satuan')
-                                    ->label('Satuan')
-                                    ->options([
-                                        'unit' => 'Unit', 'buah' => 'Buah', 'set' => 'Set',
-                                        'paket' => 'Paket', 'box' => 'Box', 'dus' => 'Dus',
-                                        'rim' => 'Rim', 'lembar' => 'Lembar', 'buku' => 'Buku',
-                                        'botol' => 'Botol', 'tube' => 'Tube', 'vial' => 'Vial',
-                                        'ampul' => 'Ampul', 'strip' => 'Strip', 'tablet' => 'Tablet',
-                                        'kapsul' => 'Kapsul', 'sachet' => 'Sachet', 'roll' => 'Roll',
-                                        'meter' => 'Meter', 'liter' => 'Liter', 'kg' => 'Kg',
-                                        'gram' => 'Gram', 'pasang' => 'Pasang', 'orang' => 'Orang',
-                                        'kali' => 'Kali',
-                                    ])
-                                    ->searchable()
-                                    ->required()
-                                    ->placeholder('Pilih satuan')
-                                    ->live()
-                                    ->columnSpanFull(),
-
-                                ToggleButtons::make('kondisi')
-                                    ->label('Kondisi Barang yang Tersedia')
-                                    ->options([
-                                        'B'  => 'Baik',
-                                        'RR' => 'Rusak Ringan',
-                                        'RB' => 'Rusak Berat',
-                                    ])
-                                    ->colors([
-                                        'B'  => 'success',
-                                        'RR' => 'warning',
-                                        'RB' => 'danger',
-                                    ])
-                                    ->icons([
-                                        'B'  => Heroicon::OutlinedCheckCircle,
-                                        'RR' => Heroicon::OutlinedExclamationTriangle,
-                                        'RB' => Heroicon::OutlinedXCircle,
-                                    ])
-                                    ->inline()
-                                    ->columnSpanFull(),
-                            ]),
-                        ]),
-
-                    // ── Langkah 3: Kuantitas ───────────────────────────
-                    Step::make('Kuantitas')
-                        ->icon(Heroicon::OutlinedCalculator)
-                        ->description('Tersedia, dibutuhkan, kekurangan')
-                        ->schema([
-                            Grid::make(3)->schema([
-                                TextInput::make('tersedia')
-                                    ->label('Jumlah Tersedia')
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->default(0)
-                                    ->required()
-                                    ->suffix(fn (Get $get) => $get('satuan') ?: 'unit')
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => static::hitung($get, $set))
-                                    ->helperText('Isi 0 jika belum ada.'),
-
-                                TextInput::make('kebutuhan')
-                                    ->label('Jumlah Dibutuhkan')
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->required()
-                                    ->suffix(fn (Get $get) => $get('satuan') ?: 'unit')
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => static::hitung($get, $set)),
-
-                                TextInput::make('kekurangan')
-                                    ->label('Kekurangan (otomatis)')
-                                    ->integer()
-                                    ->readOnly()
-                                    ->dehydrated()
-                                    ->suffix(fn (Get $get) => $get('satuan') ?: 'unit')
-                                    ->helperText('Dibutuhkan − Tersedia.'),
-                            ]),
-                        ]),
-
-                    // ── Langkah 4: Biaya ───────────────────────────────
-                    Step::make('Biaya')
-                        ->icon(Heroicon::OutlinedBanknotes)
-                        ->description('Estimasi harga')
-                        ->columns(2)
-                        ->schema([
-                            TextInput::make('perkiraan_biaya')
-                                ->label('Perkiraan Biaya (per unit)')
-                                ->numeric()
-                                ->prefix('Rp')
-                                ->required()
-                                ->live(onBlur: true)
-                                ->afterStateUpdated(fn (Get $get, Set $set) => static::hitung($get, $set)),
-
-                            TextInput::make('total')
-                                ->label('Total Biaya')
-                                ->numeric()
-                                ->prefix('Rp')
-                                ->minValue(0)
-                                ->readOnly()
-                                ->dehydrated()
-                                ->required(),
-                        ]),
-
-                    // ── Langkah 5: Analisa, Lampiran & Ringkasan ───────
-                    Step::make('Analisa & Lampiran')
-                        ->icon(Heroicon::OutlinedDocumentText)
-                        ->description('Alasan, foto, dan cek ulang')
-                        ->schema([
-                            Textarea::make('analisa')
-                                ->label('Analisa Kebutuhan')
-                                ->placeholder('Jelaskan alasan kebutuhan barang ini secara singkat...')
-                                ->rows(4)
-                                ->required()
-                                ->columnSpanFull(),
-
-                            FileUpload::make('file_path')
-                                ->label('Foto Barang yang Tersedia (opsional)')
-                                ->directory('rkbu-files')
-                                ->maxSize(10240)
-                                ->acceptedFileTypes(['application/pdf', 'image/*'])
-                                ->imagePreviewHeight('150')
-                                ->helperText('PDF atau gambar, maksimal 10 MB.')
-                                ->columnSpanFull(),
-
-                            Section::make('Ringkasan Pengajuan')
-                                ->description('Periksa kembali sebelum menyimpan.')
-                                ->icon(Heroicon::OutlinedClipboardDocumentCheck)
-                                ->compact()
-                                ->schema([
-                                    Grid::make(3)->schema([
-                                        TextEntry::make('r_barang')
-                                            ->label('Barang')
-                                            ->state(fn (Get $get) => $get('nama_barang') ?: '-'),
-                                        TextEntry::make('r_kekurangan')
-                                            ->label('Kekurangan')
-                                            ->state(fn (Get $get) => ($get('kekurangan') ?? 0) . ' ' . ($get('satuan') ?? ''))
-                                            ->badge()
-                                            ->color('warning'),
-                                        TextEntry::make('r_total')
-                                            ->label('Total Biaya')
-                                            ->state(fn (Get $get) => 'Rp ' . number_format((float) ($get('total') ?? 0), 0, ',', '.'))
-                                            ->badge()
-                                            ->color('success'),
-                                    ]),
-                                ])
-                                ->columnSpanFull(),
-                        ]),
-                ])
-                    ->submitAction(new HtmlString(Blade::render(<<<'BLADE'
-                        <x-filament::button type="submit" icon="heroicon-o-check" color="success">
-                            Simpan RKBU
-                        </x-filament::button>
-                    BLADE)))
-                    ->persistStepInQueryString()
-                    ->columnSpanFull(),
-            ])
-            ->statePath('data')
-            ->model(RKBU::class);
+        return RKBUFormSchema::make($schema);
     }
 
     public function save(): void
@@ -301,9 +103,10 @@ class FormRKBU extends Page implements HasSchemas
 
         Notification::make()
             ->title('Data RKBU berhasil disimpan')
+            ->body('Form sudah dikosongkan, silakan isi data berikutnya.')
             ->success()
             ->send();
 
-        $this->mount();
+        $this->redirect(static::getUrl());
     }
 }

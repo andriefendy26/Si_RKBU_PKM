@@ -152,12 +152,12 @@ class RkbuResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('user.name')
-                    ->label('Ruangan')
-                    ->badge()
-                    ->color('primary')
-                    ->sortable()
-                    ->searchable(),
+                // TextColumn::make('user.name')
+                //     ->label('Ruangan')
+                //     ->badge()
+                //     ->color('primary')
+                //     ->sortable()
+                //     ->searchable(),
 
                 TextColumn::make('ruangan.nama_ruangan')
                     ->label('Ruangan')
