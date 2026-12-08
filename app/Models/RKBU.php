@@ -22,6 +22,7 @@ class RKBU extends Model
         'total',
         'file_path',
         'user_id',
+        'ruangan_id',
         'id_tahun_anggaran',
         'status',
     ];
@@ -33,6 +34,11 @@ class RKBU extends Model
             'total' => 'decimal:2',
             'file_path' => 'string',
         ];
+    }
+
+    public function ruangan(): BelongsTo
+    {
+        return $this->belongsTo(Ruangan::class, 'id_ruangan');
     }
 
     public function tahunAnggaran(): BelongsTo

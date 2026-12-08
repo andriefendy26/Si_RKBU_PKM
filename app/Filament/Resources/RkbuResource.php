@@ -38,6 +38,14 @@ class RkbuResource extends Resource
     {
         return $schema
             ->components([
+                Select::make('ruangan_id')
+                    ->label('Ruangan')
+                    ->relationship(name: 'ruangan', titleAttribute: 'nama_ruangan')
+                    ->searchable()
+                    ->preload()
+                    ->required()
+                    ->prefixIcon(Heroicon::OutlinedBuildingOffice2)
+                    ->helperText('Ruangan yang mengajukan kebutuhan barang.'),
                 Section::make('Informasi Umum')
                     ->description('Pilih tahun anggaran dan isi informasi dasar barang.')
                     ->icon(Heroicon::OutlinedInformationCircle)
@@ -145,6 +153,13 @@ class RkbuResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('user.name')
+                    ->label('Ruangan')
+                    ->badge()
+                    ->color('primary')
+                    ->sortable()
+                    ->searchable(),
+
+                TextColumn::make('ruangan.nama_ruangan')
                     ->label('Ruangan')
                     ->badge()
                     ->color('primary')
